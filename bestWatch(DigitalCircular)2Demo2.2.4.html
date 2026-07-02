@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Circular Digital Clock</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: radial-gradient(circle at center, #0a0a0a 60%, #000 100%);
+      font-family: "Orbitron", sans-serif;
+      color: #0ff;
+      overflow: hidden;
+    }
+
+    .watch-wrapper {
+      position: relative;
+      width: 420px;
+      height: 420px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Rotating Neon Aura */
+    .aura {
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #0ff, #f0f, #ff0, #0ff);
+      filter: blur(60px);
+      animation: rotateAura 12s linear infinite;
+      z-index: 0;
+      opacity: 0.8;
+    }
+
+    @keyframes rotateAura {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* Particle sparkles */
+    .particles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    .particle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #0ff;
+      box-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+      opacity: 0.7;
+      animation: floatParticle linear infinite;
+      cursor: pointer;
+      transition: opacity 0.6s;
+    }
+
+    @keyframes floatParticle {
+      0%   { transform: translateY(0) scale(1); opacity: 0.7; }
+      50%  { transform: translateY(-20px) scale(1.2); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 0.7; }
+    }
+
+    /* Explosion sparks */
+    .spark {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      pointer-events: none;
+      opacity: 1;
+      animation: sparkBang 0.6s ease-out forwards;
+    }
+
+    @keyframes sparkBang {
+      from { transform: translate(0,0) scale(1); opacity: 1; }
+      to   { transform: var(--move) scale(0.5); opacity: 0; }
+    }
+
+    .watch {
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: #000;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      border: 6px solid #0ff;
+      box-shadow: 
+        0 0 30px #0ff,
+        0 0 80px #0ff,
+        0 0 140px #0ff,
+        inset 0 0 40px rgba(0,255,255,0.3);
+      z-index: 1;
+    }
+
+    /* Neon Time Display */
+    .time-display {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 3;
+      color: #0ff;
+      text-shadow: 
+        0 0 15px #0ff,
+        0 0 30px #0ff,
+        0 0 60px #0ff,
+        0 0 120px #0ff;
+    }
+
+    .hour {
+      font-size: 90px;
+      font-weight: bold;
+    }
+
+    .min-sec {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    /* Neon Pulse Ring */
+    .minute-blink {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 14px solid rgba(0,255,255,1);
+      box-shadow: 0 0 60px #0ff, 0 0 120px #0ff, 0 0 200px #0ff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .minute-blink.active {
+      animation: neonPulse 0.6s ease-out forwards;
+    }
+
+    @keyframes neonPulse {
+      0%   { opacity: 1; transform: scale(1); }
+      30%  { opacity: 0.9; transform: scale(1.25); }
+      60%  { opacity: 1; transform: scale(1.5); }
+      100% { opacity: 0; transform: scale(1); }
+    }
+
+    /* Neon heartbeat for text */
+    .time-display.active {
+      animation: neonText 0.6s ease-out forwards;
+    }
+
+    @keyframes neonText {
+      0%   { text-shadow: 0 0 20px #0ff, 0 0 40px #0ff; }
+      40%  { text-shadow: 0 0 50px #f0f, 0 0 100px #0ff, 0 0 140px #f0f; color: #fff; }
+      70%  { text-shadow: 0 0 40px #0ff, 0 0 80px #f0f; }
+      100% { text-shadow: 0 0 15px #0ff, 0 0 30px #0ff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="watch-wrapper">
+    <div class="aura"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="watch">
+      <div class="minute-blink" id="minuteBlink"></div>
+      <div class="time-display" id="timeDisplay">
+        <div class="hour" id="hour">10</div>
+        <div class="min-sec">
+          <div id="minute">53</div>
+          <div id="second">50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const hourEl = document.getElementById("hour");
+    const minuteEl = document.getElementById("minute");
+    const secondEl = document.getElementById("second");
+    const minuteBlink = document.getElementById("minuteBlink");
+    const timeDisplay = document.getElementById("timeDisplay");
+    const particlesContainer = document.getElementById("particles");
+
+    const colors = ["#0ff", "#f0f", "#ff0"];
+
+    // Create floating particles
+    for (let i = 0; i < 25; i++) {
+      const p = document.createElement("div");
+      p.classList.add("particle");
+      respawnParticle(p); // initial position + style
+      particlesContainer.appendChild(p);
+
+      // Click explosion (at mouse click position, not just particle center)
+      p.addEventListener("click", (e) => {
+        const rect = particlesContainer.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+
+        createExplosion(clickX, clickY, p.style.background);
+
+        // fade particle out
+        p.style.opacity = "0";
+
+        // respawn at new place after short delay
+        setTimeout(() => {
+          respawnParticle(p);
+          p.style.opacity = "1"; // fade-in due to CSS transition
+        }, 800);
+      });
+    }
+
+    // Respawn particle at random place
+    function respawnParticle(p) {
+      p.style.left = Math.random() * 100 + "%";
+      p.style.top = Math.random() * 100 + "%";
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.animationDuration = 3 + Math.random() * 4 + "s";
+      p.style.animationDelay = Math.random() * 5 + "s";
+    }
+
+    // Explosion effect (at click position)
+    function createExplosion(x, y, color) {
+      const numSparks = 12;
+      for (let i = 0; i < numSparks; i++) {
+        const spark = document.createElement("div");
+        spark.classList.add("spark");
+        spark.style.left = x + "px";
+        spark.style.top = y + "px";
+        spark.style.color = color;
+
+        // Random direction
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 40 + Math.random() * 40;
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance;
+        spark.style.setProperty("--move", `translate(${dx}px, ${dy}px)`);
+
+        particlesContainer.appendChild(spark);
+
+        spark.addEventListener("animationend", () => spark.remove());
+      }
+    }
+
+    // Neon blink
+    function triggerBlink() {
+      minuteBlink.classList.remove("active");
+      void minuteBlink.offsetWidth;
+      minuteBlink.classList.add("active");
+
+      timeDisplay.classList.remove("active");
+      void timeDisplay.offsetWidth;
+      timeDisplay.classList.add("active");
+    }
+
+    // Clock updater
+    function updateClock() {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+
+      hourEl.innerText = h.toString().padStart(2, "0");
+      minuteEl.innerText = m.toString().padStart(2, "0");
+      secondEl.innerText = s.toString().padStart(2, "0");
+
+      if (s === 0 || s === 30) {
+        triggerBlink();
+        setTimeout(triggerBlink, 300);
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
